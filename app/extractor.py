@@ -48,7 +48,7 @@ def _clean_whitespace(text: str) -> str:
 
 
 def _split_sentences(text: str) -> List[str]:
-    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\\"'(\[])", text.strip())
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\x22'(\[])", text.strip())
     return [p.strip() for p in parts if p and len(p.strip()) > 1]
 
 
