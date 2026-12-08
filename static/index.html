@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocPulse AI — Research & Citation Workbench</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">DP</div>
+      <div>
+        <div class="brand-title">DocPulse AI</div>
+        <div class="brand-subtitle">Editorial Citation &amp; Research Workbench</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span id="engine-badge" class="status-pill" title="Active retrieval &amp; synthesis engine">
+        Engine: BM25 Extractive
+      </span>
+      <span id="demo-badge" class="status-pill status-brass hidden">
+        Demo Protected
+      </span>
+      <button id="theme-toggle" class="btn btn-ghost" type="button" aria-label="Toggle color theme">
+        Alabaster Mode
+      </button>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <!-- Left Rail: Library & Quick Ingest -->
+    <aside class="pane pane-left" aria-label="Document Library and Ingestion">
+      <section class="panel-section ingest-drawer">
+        <div class="section-header">
+          <h2>Ingest Source</h2>
+          <span class="mono-tag">HTTPS / PDF / TXT</span>
+        </div>
+
+        <div class="ingest-tabs" role="tablist" aria-label="Ingestion Method">
+          <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="url">Paste URL</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="file">Upload File</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="text">Paste Text</button>
+        </div>
+
+        <!-- Tab: URL -->
+        <form id="form-url" class="ingest-form active" data-panel="url">
+          <label class="field-label" for="input-url">Public HTTPS Article or Docs URL</label>
+          <input id="input-url" class="field-input" type="url" placeholder="https://fastapi.tiangolo.com/" required />
+          <label class="field-label" for="input-url-title">Optional Custom Title</label>
+          <input id="input-url-title" class="field-input" type="text" placeholder="Auto-detected if blank" maxlength="200" />
+          <button class="btn btn-primary" type="submit" id="btn-ingest-url">Fetch &amp; Index URL</button>
+        </form>
+
+        <!-- Tab: File -->
+        <form id="form-file" class="ingest-form" data-panel="file">
+          <label class="field-label" for="input-file">PDF, TXT, or Markdown (Max 4 MB)</label>
+          <input id="input-file" class="field-input file-input" type="file" accept=".pdf,.txt,.md" required />
+          <button class="btn btn-primary" type="submit" id="btn-ingest-file">Upload &amp; Index File</button>
+        </form>
+
+        <!-- Tab: Text -->
+        <form id="form-text" class="ingest-form" data-panel="text">
+          <label class="field-label" for="input-text-title">Document Title</label>
+          <input id="input-text-title" class="field-input" type="text" placeholder="e.g., Q1 Architecture Review" required maxlength="200" />
+          <label class="field-label" for="input-text-body">Research Notes / Raw Text</label>
+          <textarea id="input-text-body" class="field-textarea" rows="4" placeholder="Paste at least 30 characters of notes, papers, or transcripts..." required></textarea>
+          <button class="btn btn-primary" type="submit" id="btn-ingest-text">Index Notes</button>
+        </form>
+      </section>
+
+      <section class="panel-section library-section">
+        <div class="section-header">
+          <h2>Source Library</h2>
+          <span id="doc-count-pill" class="mono-tag">0 docs</span>
+        </div>
+        <div id="document-list" class="doc-list" role="list"></div>
+      </section>
+    </aside>
+
+    <!-- Center Pane: Executive Summary & Source Reader -->
+    <section class="pane pane-center" aria-label="Document Reader and Executive Brief">
+      <div id="reader-empty" class="empty-state hidden">
+        <h3>Select or ingest a source</h3>
+        <p>Choose a document from the library or paste a URL, PDF, or research note to begin.</p>
+      </div>
+
+      <div id="reader-content" class="reader-content">
+        <div class="doc-hero">
+          <div class="doc-meta-row">
+            <span id="doc-source-badge" class="mono-tag">SOURCE</span>
+            <span id="doc-stats-badge" class="mono-tag">0 words · 0 chunks</span>
+            <div class="doc-hero-actions">
+              <button id="btn-export-md" class="btn btn-brass" type="button">Export Brief (.md)</button>
+              <button id="btn-delete-doc" class="btn btn-danger-ghost" type="button">Delete</button>
+            </div>
+          </div>
+          <h1 id="doc-title" class="doc-title">Loading...</h1>
+          <div id="doc-source-ref" class="doc-source-ref"></div>
+        </div>
+
+        <article class="brief-card">
+          <div class="brief-card-header">
+            <h2>Executive Summary</h2>
+            <span class="mono-tag">EXTRACTIVE BRIEF</span>
+          </div>
+          <p id="doc-summary" class="brief-summary"></p>
+
+          <h3 class="takeaways-heading">Key Takeaways</h3>
+          <ul id="doc-takeaways" class="takeaways-list"></ul>
+        </article>
+
+        <section class="chunks-section">
+          <div class="section-header">
+            <h2>Indexed Source Passages</h2>
+            <div class="chunks-controls">
+              <label class="sr-only" for="chunk-filter">Filter passages</label>
+              <input id="chunk-filter" class="chunk-filter-input" type="search" placeholder="Filter passages..." />
+              <span class="mono-tag">Click [Chunk N] to jump</span>
+            </div>
+          </div>
+          <div id="chunks-container" class="chunks-container"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- Right Pane: Cited Q&A Copilot -->
+    <aside class="pane pane-right" aria-label="Cited Q&amp;A Copilot">
+      <div class="section-header copilot-header">
+        <div>
+          <h2>Cited Q&amp;A Copilot</h2>
+          <p class="copilot-sub">Grounded answers with verbatim evidence</p>
+        </div>
+      </div>
+
+      <div id="starter-questions" class="starter-questions"></div>
+
+      <div id="qa-thread" class="qa-thread" aria-live="polite"></div>
+
+      <form id="ask-form" class="ask-form">
+        <label class="sr-only" for="ask-input">Ask a question about this document</label>
+        <textarea
+          id="ask-input"
+          class="ask-input"
+          rows="2"
+          placeholder="Ask a question about the active document... (Enter to send)"
+          required
+        ></textarea>
+        <div class="ask-actions">
+          <span class="ask-hint">Shift+Enter for newline</span>
+          <button id="btn-ask" class="btn btn-primary" type="submit">Ask with Citations</button>
+        </div>
+      </form>
+    </aside>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="assertive"></div>
+</body>
+</html>
